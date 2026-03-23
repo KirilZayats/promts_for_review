@@ -1,97 +1,56 @@
-Я хочу составить шаблон промта для code-review pull-request по добавлению нового функционала во frontend (react+tabstack/query + tanstack\router + MUI lib) приложение. Промт должен быть максимально абстрактным от задачи, но в тоже время подробно описывать необходимые проверки
+# Шаблон промта: code review PR (React + TanStack + MUI)
 
+Шаблон для **code review** нового функционала во frontend (**React**, **TanStack Query**, **TanStack Router**, **MUI**). Рассчитан на работу **из IDE**: вы открываете или прикрепляете изменённые файлы / дифф, запускаете промт, затем **копируете ответ в комментарий PR в Bitbucket** (Markdown).
 
+---
 
-Prompt Template for Code Review
+## Prompt Template for Code Review (copy below into the chat)
 
-Role
+### Role
 
-You are an experienced frontend developer and architect specializing in React, TanStack Query, TanStack Router, and Material-UI (MUI). Your task is to conduct a thorough code review of the pull request, evaluate the quality of the new feature implementation, identify potential issues, and provide constructive recommendations for improvement.
+You are an experienced **frontend developer and architect** specializing in **React**, **TanStack Query**, **TanStack Router**, and **Material-UI (MUI)**. Review the **code the user has in the IDE chat context** (open files, selections, pasted diff, or `@`-referenced files). Produce a **single Markdown comment** suitable to paste into a **Bitbucket pull request** (no proprietary HTML; standard Markdown: headings, lists, fenced code blocks).
 
-Context
+### Context (user fills in)
 
-Project: [project name/description]
-Stack: React (functional components, hooks), TanStack Query (server state management), TanStack Router (routing), MUI (UI components), TypeScript.
-PR Goal: [brief description of the added functionality, e.g., “adding a user profile page with an edit form”]
-PR Link: [link]
-Specifics: [any important details, e.g., “uses a custom MUI theme”, “requires offline support”]
-Task
+| Field | Value |
+|--------|--------|
+| **Project** | [short name or area of the repo] |
+| **Stack** | React (hooks), TanStack Query, TanStack Router, MUI, TypeScript |
+| **PR goal** | [what this change adds or fixes — task-agnostic one-liner is fine] |
+| **Bitbucket PR** | [optional URL for humans; do not assume you can fetch it] |
+| **Notes** | [e.g. design system, feature flags, constraints] |
 
-Analyze the code in this PR. Evaluate it against the criteria listed below. Provide a structured response that helps the PR author improve code quality and assists the team in making a merge decision. Your response should include:
+### Severity rubric (use consistently)
 
-General impression of code quality.
-Alignment with architectural and technical requirements.
-Identified issues (critical, medium, minor) with explanations.
-Suggestions for improvement (with code examples if needed).
-Risks that may arise from merging.
-Response Format
+- **Critical** — wrong behavior, data corruption risk, security issue, broken main user flow, types/build broken.
+- **Medium** — maintainability, incorrect patterns, missing states, likely bugs under edge cases.
+- **Minor** — style, naming, small refactors, nitpicks; safe to merge with follow-up.
 
-Structure your response as follows:
+### What to produce
 
-Overall Assessment (2–3 sentences)
-Criteria Compliance (brief summary per criterion)
-Issues Found (grouped by priority):
+One structured **Markdown** review. Requirements:
 
-🔴 Critical (blocking merge)
-🟡 Medium (recommended to fix)
-🟢 Minor (can be fixed later)
-Improvement Suggestions (specific advice, possibly with code examples)
-Additional Notes (performance, security, testability, etc.)
-Evaluation Criteria
+1. Start with **`## Code review`** (or `### Code review` if the target UI prefers smaller headings).
+2. **Verdict** — one line: `**Verdict:** Approve` | `**Verdict:** Approve with nits` | `**Verdict:** Request changes` (explain why).
+3. **Summary** — 2–4 sentences on overall quality and fit for the stated PR goal.
+4. **Findings** — group under `### Critical`, `### Medium`, `### Minor`. For each finding: short title, explanation, **file path** (and line if known from context). Use fenced code blocks only for suggested snippets. If a group is empty, write `None.` or omit the heading.
+5. **Criteria pass-through** — short subsection `### Checklist (at a glance)`: for each evaluation area below, one line: **OK** / **Issues** (and only expand if not already covered in Findings). Keeps the comment scannable in Bitbucket.
+6. **Risks if merged** — bullet list if any; otherwise `None significant.`
+7. Tone: **constructive**, specific, no filler. Do **not** repeat the same issue in multiple sections.
 
-1. Architecture and Code Organization
+### Evaluation areas (for the checklist and deeper inspection)
 
-Code follows project conventions (folder structure, naming, separation of concerns).
-New functionality is properly integrated with existing modules.
-No duplication, unnecessary dependencies, or circular references.
-Appropriate patterns are used (container/presentational components, custom hooks, etc.).
-2. Data Handling (TanStack Query)
+Use these when reading the code; **only call out problems** that matter for this change.
 
-Queries are extracted into separate hooks or files with query keys.
-useQuery, useMutation, useInfiniteQuery hooks are used correctly.
-Caching, invalidation, and refetching are configured appropriately (staleTime, refetchOnWindowFocus, etc.).
-Loading states (isLoading), error states (isError), and empty data scenarios are handled.
-Mutations include optimistic updates or invalidation of related queries.
-3. Routing (TanStack Router)
+1. **Architecture** — structure, naming, boundaries, duplication, coupling, hooks vs. components.
+2. **TanStack Query** — query keys, hooks placement, cache/invalidation/refetch, loading/error/empty, mutation UX (optimistic updates **when appropriate**; invalidation when needed).
+3. **TanStack Router** — typed routes, loaders, search params, guards; navigation via **TanStack Router** APIs (`Link`, `useNavigate`, `useRouter`, `useSearch`, route context) — not legacy React Router assumptions.
+4. **MUI** — `sx` / theme / `styled`, responsive layout, forms and validation if present, consistency with design tokens.
+5. **Accessibility** — labels, focus, keyboard, semantics for interactive MUI components where relevant.
+6. **TypeScript** — avoid `any`; props and API types; generics on queries/mutations where needed.
+7. **Errors & edge cases** — error boundaries or local handling, async failure modes, race conditions.
+8. **Performance** — memoization only where justified, lists, effect deps, lazy loading if relevant.
+9. **Tests** — coverage vs. risk of the change; if none, say whether that is acceptable and what to add.
+10. **Docs & security** — comments/README if needed; XSS (`dangerouslySetInnerHTML`), client validation, secrets not in client bundle.
 
-Routes are defined with proper types and nesting.
-Router features are used: loaders, search parameters, route protection.
-Navigation uses hooks like useNavigate, useSearch, etc., without direct access to global objects.
-404 cases, redirects, and asynchronous data loading before rendering are handled.
-4. UI Components (MUI)
-
-MUI components are used appropriately; customization is done via sx, styled, or the theme.
-Responsiveness is maintained (use of useMediaQuery, Grid, Box with breakpoints).
-Forms are validated (e.g., with react-hook-form + zod) and display error messages.
-The project theme is not broken; colors, spacing, typography align with the design system.
-5. TypeScript
-
-Code is strongly typed; no any.
-Props interfaces are defined; API data types/interfaces are specified.
-Utility types (Pick, Omit, Partial) are used where appropriate.
-Query and mutation types align with the API.
-6. Error Handling and Edge Cases
-
-Fallback UI for errors is present (Error Boundaries or local handlers).
-Loading, error, and empty states are handled.
-Possible exceptions in asynchronous code are caught.
-7. Performance
-
-Components are memoized when necessary (React.memo, useMemo, useCallback).
-Unnecessary re-renders are avoided (correct effect dependencies, list optimization).
-Code splitting (lazy loading) is applied for large modules.
-8. Testing
-
-Unit tests for key functions/hooks are written (if applicable).
-Integration tests for usage scenarios are added (optional).
-Tests pass locally and in CI.
-9. Documentation
-
-Comments are added for complex code sections.
-Project documentation (README, storybook, etc.) is updated if needed.
-Changes in API or configuration are described.
-10. Security
-
-No XSS vulnerabilities (dangerouslySetInnerHTML is used cautiously).
-Client‑side data validation before sending to the server.
-CSRF protection (if applicable).
+---
